@@ -33,6 +33,7 @@ Feed-supplied content is useful evidence, not automatically permission to republ
 - `python -m acp.main --discover-feeds --include-feed-content` is an explicit opt-in for development/test code that needs the actual feed-supplied text. Avoid sending this output to public logs.
 - The reusable `acquire_candidate` service returns either full-text evidence or a metadata-only record with retrieval method, attempt outcomes and classified restriction/failure codes.
 - Publisher profiles in `config/publishers/` document adapter type, minimal host allowlists and separate rights-review states. The configured OpenAI News profile leaves noncommercial AI processing, commercial AI processing and verbatim republication unreviewed.
+- `require_ai_processing_permission(profile, commercial=...)` blocks downstream model processing unless the relevant rights state is explicitly approved with reviewer, date and terms/permission URL. Retrieval is separate from model processing.
 - The CLI `--list-publishers` command validates and lists known profiles. The `json_api` and `licensed_feed` profile types are catalogue declarations only; their concrete adapters are not yet implemented.
 - The online smoke test calls the same reusable acquisition service used by downstream stages, never bypasses 403, and reports any separate parser-only reference-page test distinctly.
 - There is no universal free source that legally supplies full text from every publisher.
