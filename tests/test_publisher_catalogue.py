@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 import yaml
 
@@ -56,7 +54,7 @@ def test_catalogue_listing_excludes_markdown_template():
         (lambda p: p.update({"id": "../unsafe"}), "profile id"),
         (lambda p: p["source"].update({"feed_url": "http://publisher.example/rss.xml"}), "HTTPS"),
         (lambda p: p["retrieval"].update({"on_access_restriction": "retry_with_browser"}), "metadata_only"),
-        (lambda p: p["rights"].update({"commercial_ai_processing": "approved"}), None),
+        (lambda p: p["rights"].update({"commercial_ai_processing": "approved"}), "reviewed_by"),
         (lambda p: p["rights"].update({"attribution_required": False}), "attribution_required"),
     ],
 )
@@ -85,3 +83,15 @@ def test_load_profile_checks_profile_id_matches_filename(tmp_path):
     )
     with pytest.raises(PublisherProfileError, match="ID mismatch"):
         load_publisher_profile("example-news", tmp_path)
+
+
+
+def test_approved_rights_require_review_record_and_terms_url():
+    profile = valid_profile()
+    profile["rights"].update({
+        "commercial_ai_processing": "approved",
+        "reviewed_by": "Legal review",
+        "reviewed_on": "2026-10-18",
+        "terms_url": "https://publisher.example/terms",
+    })
+    assert validate_publisher_profile(profile)["rights"]["commercial_ai_processing"] == "approved"
