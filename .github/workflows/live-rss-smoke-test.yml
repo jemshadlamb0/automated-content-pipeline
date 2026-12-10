@@ -49,7 +49,7 @@ jobs:
           from acp.security.url_policy import UnsafeURLError
           from acp.sources.acquisition import acquire_candidate
           from acp.sources.article import ArticleExtractionError, extract_article
-          from acp.sources.http_fetcher import SafeHTTPFetcher
+          from acp.sources.http_fetcher import HTTPFetchError, SafeHTTPFetcher
 
           summary_path = Path(os.environ["GITHUB_STEP_SUMMARY"])
 
@@ -250,9 +250,9 @@ jobs:
                   reason = re.sub(r"[\r\n\t]", " ", str(failure.get("reason") or "Unknown error"))[:300]
                   lines.append(f"- **{name}:** {reason}")
 
-          if article_errors:
+          if article_result.get("errors"):
               lines.extend(["", "### Configured-feed article extraction attempts"])
-              for failure in article_errors:
+              for failure in article_result.get("errors", []):
                   title = re.sub(r"[\r\n\t|]", " ", str(failure.get("title") or "(untitled)"))[:160]
                   reason = re.sub(r"[\r\n\t|]", " ", str(failure.get("reason") or "Unknown error"))[:300]
                   lines.append(f"- **{title}:** {reason}")
