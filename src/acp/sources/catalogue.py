@@ -118,6 +118,27 @@ def validate_publisher_profile(profile: dict[str, Any]) -> dict[str, Any]:
     return profile
 
 
+class PublisherRightsError(PublisherProfileError):
+    """Raised when source text is not approved for the requested AI-processing use."""
+
+
+def require_ai_processing_permission(profile: dict[str, Any], *, commercial: bool) -> None:
+    """Fail closed before sending publisher text to an AI model.
+
+    Retrieval may still keep metadata when rights are unreviewed. Any downstream
+    generation or model-based analysis must call this guard first.
+    """
+    validate_publisher_profile(profile)
+    right = "commercial_ai_processing" if commercial else "noncommercial_ai_processing"
+    state = profile["rights"][right]
+    if state != "approved":
+        use = "commercial" if commercial else "noncommercial"
+        raise PublisherRightsError(
+            f"Publisher profile '{profile['id']}' does not approve {use} AI processing "
+            f"(rights.{right}={state}). Keep this candidate metadata-only for model processing."
+        )
+
+
 def load_publisher_profile(profile_id: str, config_dir: str | Path = "config") -> dict[str, Any]:
     """Load a publisher profile by a validated ID; reject path traversal."""
     if not isinstance(profile_id, str) or not _PROFILE_ID.fullmatch(profile_id):
