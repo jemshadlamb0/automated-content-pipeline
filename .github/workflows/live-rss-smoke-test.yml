@@ -47,8 +47,9 @@ jobs:
           from pathlib import Path
           from acp.config import load_settings
           from acp.security.url_policy import UnsafeURLError
-          from acp.sources.article import ArticleExtractionError, extract_article, extract_plain_feed_content
-          from acp.sources.http_fetcher import HTTPFetchError, SafeHTTPFetcher
+          from acp.sources.acquisition import acquire_candidate
+          from acp.sources.article import ArticleExtractionError, extract_article
+          from acp.sources.http_fetcher import SafeHTTPFetcher
 
           summary_path = Path(os.environ["GITHUB_STEP_SUMMARY"])
 
@@ -90,102 +91,53 @@ jobs:
               max_retries=sources["max_retries"],
               allow_http=False,
           )
-          article_result = {"status": "failed", "attempts": 0, "body_characters": 0, "publishing_performed": False}
-          article_errors = []
+          article_result = {
+              "status": "metadata_only",
+              "retrieval_method": "metadata_only",
+              "attempts": 0,
+              "body_characters": 0,
+              "publishing_performed": False,
+              "errors": [],
+          }
+          candidate_acquisitions = []
           for candidate in payload.get("candidates", [])[:3]:
               feed_config = next(
                   (feed for feed in sources["feeds"] if feed.get("name") == candidate.get("feed_name")),
                   None,
               )
               if feed_config is None:
-                  article_errors.append({"title": str(candidate.get("title", ""))[:160], "reason": "No configured source allowlist matched this candidate"})
+                  article_result["errors"].append({
+                      "title": str(candidate.get("title", ""))[:160],
+                      "reason": "No configured source allowlist matched this candidate",
+                  })
                   continue
-
-              # Prefer full text explicitly supplied by the publisher in RSS/Atom.
-              # This avoids fetching a webpage when usable publisher-provided content exists.
-              embedded = str(candidate.get("feed_content") or "")
-              embedded_type = str(candidate.get("feed_content_type") or "text/plain").lower()
-              if len(embedded.strip()) >= 80:
-                  article_result["attempts"] += 1
-                  try:
-                      if embedded_type in {"text/html", "application/xhtml+xml"}:
-                          evidence = extract_article(
-                              embedded,
-                              candidate["url"],
-                              source_name=candidate.get("publisher_name") or candidate.get("feed_name", "Unknown publisher"),
-                              fallback_title=candidate.get("title", ""),
-                              content_type=embedded_type,
-                          )
-                      elif embedded_type == "text/plain":
-                          evidence = extract_plain_feed_content(
-                              embedded,
-                              candidate["url"],
-                              source_name=candidate.get("publisher_name") or candidate.get("feed_name", "Unknown publisher"),
-                              title=candidate.get("title", ""),
-                              published_at=candidate.get("published_at"),
-                              description=candidate.get("summary", ""),
-                          )
-                      else:
-                          raise ArticleExtractionError("Unsupported publisher-supplied feed content type")
-                      body_characters = len(evidence.body_text.strip())
-                      if body_characters >= 80:
-                          article_result = {
-                              "status": "extracted",
-                              "retrieval_method": "publisher_provided_feed_content",
-                              "attempts": article_result["attempts"],
-                              "title": evidence.title[:300],
-                              "source_url": evidence.source_url,
-                              "published_at": evidence.published_at,
-                              "content_type": evidence.content_type,
-                              "body_characters": body_characters,
-                              "description_present": bool(evidence.description),
-                              "publishing_performed": False,
-                          }
-                          break
-                  except (ArticleExtractionError, ValueError) as exc:
-                      article_errors.append({
-                          "title": str(candidate.get("title") or "(untitled)")[:160],
-                          "reason": re.sub(r"[\r\n\t]", " ", "Publisher-provided feed content: " + str(exc))[:300],
-                      })
-
-              # If the feed does not supply usable story text, try the publisher page
-              # using the same bounded fetcher and the source-specific host allowlist.
-              article_result["attempts"] += 1
-              try:
-                  response = fetcher.fetch(
-                      candidate["url"],
-                      allowed_hosts=feed_config.get("allowed_hosts") or None,
-                      allowed_content_types={"text/html", "application/xhtml+xml"},
-                  )
-                  evidence = extract_article(
-                      response.text(),
-                      response.url,
-                      source_name=candidate.get("publisher_name") or candidate.get("feed_name", "Unknown publisher"),
-                      fallback_title=candidate.get("title", ""),
-                      content_type=response.content_type,
-                  )
-                  body_characters = len(evidence.body_text.strip())
-                  if body_characters < 80:
-                      raise ArticleExtractionError("Extracted body text was shorter than 80 characters")
+              acquired = acquire_candidate(candidate, feed_config, fetcher)
+              candidate_result = acquired.as_dict(include_evidence_text=False)
+              candidate_acquisitions.append(candidate_result)
+              article_result["attempts"] += len(acquired.attempts)
+              if acquired.status == "full_text":
                   article_result = {
                       "status": "extracted",
-                      "retrieval_method": "publisher_article_page",
+                      "retrieval_method": acquired.retrieval_method,
                       "attempts": article_result["attempts"],
-                      "title": evidence.title[:300],
-                      "source_url": evidence.source_url,
-                      "published_at": evidence.published_at,
-                      "content_type": evidence.content_type,
-                      "body_characters": body_characters,
-                      "description_present": bool(evidence.description),
+                      "title": acquired.title[:300],
+                      "source_url": acquired.source_url,
+                      "published_at": acquired.published_at,
+                      "content_type": acquired.evidence.content_type if acquired.evidence else None,
+                      "body_characters": acquired.text_characters,
+                      "description_present": bool(acquired.evidence.description) if acquired.evidence else False,
                       "publishing_performed": False,
+                      "errors": article_result["errors"],
                   }
                   break
-              except (HTTPFetchError, UnsafeURLError, ArticleExtractionError, ValueError, OSError) as exc:
-                  article_errors.append({
-                      "title": str(candidate.get("title") or "(untitled)")[:160],
-                      "reason": re.sub(r"[\r\n\t]", " ", f"{type(exc).__name__}: {exc}")[:300],
-                  })
-          article_result["errors"] = article_errors
+              article_result["errors"].append({
+                  "title": acquired.title[:160],
+                  "reason": "; ".join(
+                      attempt.reason or attempt.reason_code or attempt.outcome
+                      for attempt in acquired.attempts
+                  )[:300] or "Full article text was not available",
+              })
+          article_result["candidate_attempts"] = candidate_acquisitions
 
           # OpenAI RSS is readable from the runner, but article pages may block cloud-runner traffic.
           # Do not spoof a browser or bypass that restriction. Validate the extractor separately
