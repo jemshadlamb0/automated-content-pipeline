@@ -166,10 +166,11 @@ def test_settings_reject_publisher_profile_feed_with_empty_host_allowlist(tmp_pa
     )
     settings_text = (root / "settings.yaml").read_text(encoding="utf-8")
     settings_text = settings_text.replace(
-        "      allowed_hosts:\\n        - openai.com\\n",
+        "      allowed_hosts:\n        - openai.com\n",
         "      allowed_hosts: []\\n",
         1,
     )
+    assert "      allowed_hosts: []" in settings_text
     path = config_dir / "settings.yaml"
     path.write_text(settings_text, encoding="utf-8")
     with pytest.raises(ConfigurationError, match="must be non-empty"):
