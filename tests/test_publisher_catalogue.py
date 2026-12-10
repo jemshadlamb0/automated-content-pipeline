@@ -5,9 +5,11 @@ import yaml
 
 from acp.sources.catalogue import (
     PublisherProfileError,
+    PublisherRightsError,
     list_publisher_profiles,
     load_publisher_profile,
     validate_publisher_profile,
+    require_ai_processing_permission,
 )
 from acp.config import ConfigurationError, load_settings
 
@@ -123,3 +125,31 @@ def test_settings_reject_feed_url_that_disagrees_with_publisher_profile(tmp_path
     path.write_text(settings_text, encoding="utf-8")
     with pytest.raises(ConfigurationError, match="does not match its publisher profile"):
         load_settings(path)
+
+
+
+@pytest.mark.parametrize("commercial", [True, False])
+def test_model_processing_is_blocked_while_rights_are_unreviewed(commercial):
+    with pytest.raises(PublisherRightsError, match="metadata-only"):
+        require_ai_processing_permission(valid_profile(), commercial=commercial)
+
+
+def test_model_processing_is_allowed_only_for_explicitly_approved_scope():
+    profile = valid_profile()
+    profile["rights"].update({
+        "commercial_ai_processing": "approved",
+        "noncommercial_ai_processing": "unreviewed",
+        "reviewed_by": "Legal review",
+        "reviewed_on": "2026-10-18",
+        "terms_url": "https://publisher.example/terms",
+    })
+    require_ai_processing_permission(profile, commercial=True)
+    with pytest.raises(PublisherRightsError, match="noncommercial"):
+        require_ai_processing_permission(profile, commercial=False)
+
+
+def test_prohibited_ai_processing_is_never_allowed():
+    profile = valid_profile()
+    profile["rights"]["commercial_ai_processing"] = "prohibited"
+    with pytest.raises(PublisherRightsError, match="prohibited"):
+        require_ai_processing_permission(profile, commercial=True)
