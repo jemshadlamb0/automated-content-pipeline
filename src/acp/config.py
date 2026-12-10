@@ -133,7 +133,11 @@ def load_settings(path: str | Path = "config/settings.yaml") -> dict[str, Any]:
                 )
             profile_hosts = set(publisher["source"]["allowed_hosts"])
             configured_hosts = set(allowed_hosts or [])
-            if configured_hosts and not configured_hosts.issubset(profile_hosts):
+            if not configured_hosts:
+                raise ConfigurationError(
+                    f"sources.feeds[{index}].allowed_hosts must be non-empty when a publisher profile is configured"
+                )
+            if not configured_hosts.issubset(profile_hosts):
                 raise ConfigurationError(
                     f"sources.feeds[{index}].allowed_hosts must be covered by the publisher profile allowlist"
                 )
