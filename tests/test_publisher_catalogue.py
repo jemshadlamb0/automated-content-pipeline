@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 import yaml
 
@@ -7,6 +9,7 @@ from acp.sources.catalogue import (
     load_publisher_profile,
     validate_publisher_profile,
 )
+from acp.config import ConfigurationError, load_settings
 
 
 def valid_profile():
@@ -95,3 +98,33 @@ def test_approved_rights_require_review_record_and_terms_url():
         "terms_url": "https://publisher.example/terms",
     })
     assert validate_publisher_profile(profile)["rights"]["commercial_ai_processing"] == "approved"
+
+
+
+def test_default_settings_references_a_validated_publisher_profile():
+    settings_path = Path(__file__).resolve().parents[1] / "config" / "settings.yaml"
+    settings = load_settings(settings_path)
+    feed = settings["sources"]["feeds"][0]
+    assert feed["publisher_profile"] == "openai-news"
+    profile = load_publisher_profile(feed["publisher_profile"], settings_path.parent)
+    assert profile["source"]["feed_url"] == feed["url"]
+
+
+def test_settings_reject_feed_url_that_disagrees_with_publisher_profile(tmp_path):
+    root = Path(__file__).resolve().parents[1] / "config"
+    config_dir = tmp_path / "config"
+    (config_dir / "publishers").mkdir(parents=True)
+    (config_dir / "publishers" / "openai-news.yaml").write_text(
+        (root / "publishers" / "openai-news.yaml").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    settings_text = (root / "settings.yaml").read_text(encoding="utf-8")
+    settings_text = settings_text.replace(
+        "https://openai.com/news/rss.xml",
+        "https://openai.com/another-feed.xml",
+        1,
+    )
+    path = config_dir / "settings.yaml"
+    path.write_text(settings_text, encoding="utf-8")
+    with pytest.raises(ConfigurationError, match="does not match its publisher profile"):
+        load_settings(path)
