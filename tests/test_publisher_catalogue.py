@@ -22,7 +22,6 @@ def valid_profile():
             "adapter": "rss_atom",
             "feed_url": "https://publisher.example/rss.xml",
             "allowed_hosts": ["publisher.example"],
-            "article_hosts": ["publisher.example"],
         },
         "retrieval": {
             "prefer_publisher_feed_content": True,
@@ -64,12 +63,8 @@ def test_catalogue_listing_excludes_markdown_template():
 def test_profile_validation_rejects_unsafe_or_unreviewed_policy_changes(mutate, message):
     profile = valid_profile()
     mutate(profile)
-    if message is None:
-        # "approved" is a valid state value; it still requires a human terms review.
-        assert validate_publisher_profile(profile)["rights"]["commercial_ai_processing"] == "approved"
-    else:
-        with pytest.raises(PublisherProfileError, match=message):
-            validate_publisher_profile(profile)
+    with pytest.raises(PublisherProfileError, match=message):
+        validate_publisher_profile(profile)
 
 
 def test_load_profile_rejects_path_traversal(tmp_path):
