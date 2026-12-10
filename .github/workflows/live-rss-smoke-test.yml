@@ -133,7 +133,7 @@ jobs:
               article_result["errors"].append({
                   "title": acquired.title[:160],
                   "reason": "; ".join(
-                      attempt.reason or attempt.reason_code or attempt.outcome
+                      attempt.reason_code or attempt.reason or attempt.outcome
                       for attempt in acquired.attempts
                   )[:300] or "Full article text was not available",
               })
