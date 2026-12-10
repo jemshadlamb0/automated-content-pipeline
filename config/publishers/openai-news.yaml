@@ -8,8 +8,6 @@ source:
   feed_url: https://openai.com/news/rss.xml
   allowed_hosts:
     - openai.com
-  article_hosts:
-    - openai.com
 retrieval:
   prefer_publisher_feed_content: true
   article_page_fallback: bounded_https
