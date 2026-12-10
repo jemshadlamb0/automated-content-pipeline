@@ -153,3 +153,24 @@ def test_prohibited_ai_processing_is_never_allowed():
     profile["rights"]["commercial_ai_processing"] = "prohibited"
     with pytest.raises(PublisherRightsError, match="prohibited"):
         require_ai_processing_permission(profile, commercial=True)
+
+
+
+def test_settings_reject_publisher_profile_feed_with_empty_host_allowlist(tmp_path):
+    root = Path(__file__).resolve().parents[1] / "config"
+    config_dir = tmp_path / "config"
+    (config_dir / "publishers").mkdir(parents=True)
+    (config_dir / "publishers" / "openai-news.yaml").write_text(
+        (root / "publishers" / "openai-news.yaml").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    settings_text = (root / "settings.yaml").read_text(encoding="utf-8")
+    settings_text = settings_text.replace(
+        "      allowed_hosts:\\n        - openai.com\\n",
+        "      allowed_hosts: []\\n",
+        1,
+    )
+    path = config_dir / "settings.yaml"
+    path.write_text(settings_text, encoding="utf-8")
+    with pytest.raises(ConfigurationError, match="must be non-empty"):
+        load_settings(path)
