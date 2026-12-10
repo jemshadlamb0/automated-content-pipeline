@@ -62,7 +62,15 @@ sources:
 
 Only HTTPS is accepted by default. The hostname allowlist constrains the feed and any redirect destinations. Do not add feed URLs you do not trust. These CLI operations do not generate AI articles or publish to Telegram.
 
-The parser retains publisher-provided RSS `content:encoded` and Atom `content` separately from short descriptions. Full embedded text is omitted from CLI JSON unless explicitly requested with `--include-feed-content`. If a publisher page responds with HTTP 403 or another access restriction, the pipeline must not try to bypass it; use permitted embedded content, an official documented API/licensed feed, or keep the item metadata-only. See [Source content acquisition and use policy](docs/wiki/source-content-policy.md).
+The parser retains publisher-provided RSS `content:encoded` and Atom `content` separately from short descriptions. Full embedded text is omitted from CLI JSON unless explicitly requested with `--include-feed-content`. The reusable acquisition service follows this order: publisher-provided feed body, bounded allowlisted publisher page, then metadata-only. HTTP 401/403, 429 and other restrictions are classified and recorded; they are never bypassed.
+
+Publisher acquisition profiles live in `config/publishers/`. Inspect them online or locally with:
+
+~~~bash
+python -m acp.main --list-publishers
+~~~
+
+The OpenAI News profile documents its RSS endpoint and host allowlist, but its AI-processing and republication rights remain `unreviewed`; this is not a licence. The catalogue also exposes a fail-closed permission guard that future inference orchestration must call before sending source text to any model. Publisher profiles for JSON APIs and licensed feeds are catalogue formats only until each documented adapter is implemented. See [Source content acquisition and use policy](docs/wiki/source-content-policy.md).
 
 ## Wiki
 

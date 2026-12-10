@@ -15,6 +15,7 @@ from acp.config import (
     validate_language_selection,
 )
 from acp.sources.article import extract_article
+from acp.sources.catalogue import list_publisher_profiles
 from acp.sources.discovery import discover_candidates
 from acp.sources.http_fetcher import SafeHTTPFetcher
 
@@ -47,6 +48,7 @@ def main() -> int:
     actions.add_argument("--check-config", action="store_true", help="Validate settings and selected profiles")
     actions.add_argument("--discover-feeds", action="store_true", help="Fetch configured RSS feeds safely; never publish")
     actions.add_argument("--fetch-article", metavar="HTTPS_URL", help="Safely fetch and extract one public HTML article; never publish")
+    actions.add_argument("--list-publishers", action="store_true", help="List validated publisher acquisition profiles")
     parser.add_argument("--publisher-name", default="", help="Optional publisher label for --fetch-article")
     parser.add_argument(
         "--include-feed-content", action="store_true",
@@ -69,6 +71,13 @@ def main() -> int:
         region = effective_region(language, profile_settings.get("region"))
     except ConfigurationError as exc:
         parser.error(str(exc))
+
+    if args.list_publishers:
+        print(json.dumps({
+            "publishers": list_publisher_profiles(config_dir),
+            "publishing_performed": False,
+        }, ensure_ascii=False, indent=2))
+        return 0
 
     if args.check_config:
         print(json.dumps({
