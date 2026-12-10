@@ -1,0 +1,24 @@
+# Copy this file to <publisher-id>.yaml and replace every placeholder.
+# Do not mark any rights field "approved" without documented legal/contractual review.
+id: example-publisher
+name: Example Publisher News Feed
+publisher: Example Publisher
+region_tier: global
+homepage: https://publisher.example/
+source:
+  adapter: rss_atom
+  feed_url: https://publisher.example/rss.xml
+  allowed_hosts:
+    - publisher.example
+  article_hosts:
+    - publisher.example
+retrieval:
+  prefer_publisher_feed_content: true
+  article_page_fallback: bounded_https
+  on_access_restriction: metadata_only
+rights:
+  noncommercial_ai_processing: unreviewed
+  commercial_ai_processing: unreviewed
+  verbatim_republication: unreviewed
+  attribution_required: true
+  review_note: "Record the source of the terms review and any written permission."
