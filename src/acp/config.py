@@ -5,6 +5,8 @@ from typing import Any
 from urllib.parse import urlsplit
 import yaml
 
+from acp.sources.catalogue import PublisherProfileError, load_publisher_profile
+
 
 class ConfigurationError(ValueError):
     """Raised when project configuration is invalid."""
@@ -113,6 +115,28 @@ def load_settings(path: str | Path = "config/settings.yaml") -> dict[str, Any]:
             or any(not isinstance(host, str) or not host.strip() or len(host) > 253 for host in allowed_hosts)
         ):
             raise ConfigurationError(f"sources.feeds[{index}].allowed_hosts must be a list of at most 50 host patterns")
+        publisher_profile_id = feed.get("publisher_profile")
+        if publisher_profile_id is not None:
+            try:
+                publisher = load_publisher_profile(publisher_profile_id, Path(path).parent)
+            except (PublisherProfileError, TypeError) as exc:
+                raise ConfigurationError(
+                    f"sources.feeds[{index}].publisher_profile is invalid: {exc}"
+                ) from exc
+            if publisher["source"]["adapter"] != "rss_atom":
+                raise ConfigurationError(
+                    f"sources.feeds[{index}].publisher_profile must use the rss_atom adapter for configured RSS feeds"
+                )
+            if publisher["source"]["feed_url"] != feed["url"]:
+                raise ConfigurationError(
+                    f"sources.feeds[{index}].url does not match its publisher profile feed_url"
+                )
+            profile_hosts = set(publisher["source"]["allowed_hosts"])
+            configured_hosts = set(allowed_hosts or [])
+            if configured_hosts and not configured_hosts.issubset(profile_hosts):
+                raise ConfigurationError(
+                    f"sources.feeds[{index}].allowed_hosts must be covered by the publisher profile allowlist"
+                )
 
     limits = settings["limits"]
     _bounded_int(limits, "max_model_requests_per_run", 1, 500, "limits")
