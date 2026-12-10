@@ -13,8 +13,6 @@ source:
   feed_url: https://publisher.example/rss.xml
   allowed_hosts:
     - publisher.example
-  article_hosts:
-    - publisher.example
 retrieval:
   prefer_publisher_feed_content: true
   article_page_fallback: bounded_https
