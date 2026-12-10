@@ -1,0 +1,26 @@
+id: openai-news
+name: OpenAI News RSS
+publisher: OpenAI
+region_tier: global
+homepage: https://openai.com/news/
+source:
+  adapter: rss_atom
+  feed_url: https://openai.com/news/rss.xml
+  allowed_hosts:
+    - openai.com
+  article_hosts:
+    - openai.com
+retrieval:
+  prefer_publisher_feed_content: true
+  article_page_fallback: bounded_https
+  on_access_restriction: metadata_only
+rights:
+  noncommercial_ai_processing: unreviewed
+  commercial_ai_processing: unreviewed
+  verbatim_republication: unreviewed
+  attribution_required: true
+  review_note: >-
+    This profile documents a public RSS endpoint and safe retrieval mechanics only.
+    It is not a licence or permission for commercial AI processing or verbatim
+    redistribution. Review current publisher terms and obtain written permission
+    where required before enabling downstream inference or republication.
