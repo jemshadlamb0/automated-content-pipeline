@@ -112,7 +112,7 @@ def validate_publisher_profile(profile: dict[str, Any]) -> dict[str, Any]:
         terms_url = rights.get("terms_url")
         if not isinstance(reviewer, str) or not reviewer.strip() or len(reviewer) > 200:
             raise PublisherProfileError("approved rights require rights.reviewed_by")
-        if not isinstance(reviewed_on, str) or not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", reviewed_on):
+        if not isinstance(reviewed_on, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", reviewed_on):
             raise PublisherProfileError("approved rights require rights.reviewed_on in YYYY-MM-DD format")
         _https_url(terms_url, "rights.terms_url")
     return profile
