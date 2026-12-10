@@ -70,7 +70,7 @@ Publisher acquisition profiles live in `config/publishers/`. Inspect them online
 python -m acp.main --list-publishers
 ~~~
 
-The OpenAI News profile documents its RSS endpoint and host allowlist, but its AI-processing and republication rights remain `unreviewed`; this is not a licence. Publisher profiles for JSON APIs and licensed feeds are catalogue formats only until each documented adapter is implemented. See [Source content acquisition and use policy](docs/wiki/source-content-policy.md).
+The OpenAI News profile documents its RSS endpoint and host allowlist, but its AI-processing and republication rights remain `unreviewed`; this is not a licence. The catalogue also exposes a fail-closed permission guard that future inference orchestration must call before sending source text to any model. Publisher profiles for JSON APIs and licensed feeds are catalogue formats only until each documented adapter is implemented. See [Source content acquisition and use policy](docs/wiki/source-content-policy.md).
 
 ## Wiki
 
